@@ -1,0 +1,306 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Panel</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #dfe9f3, #ffffff);
+    }
+
+    #loginBox, #tableBox {
+      background: #fff;
+      padding: 25px 30px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      width: 900px;
+      max-width: 95%;
+      animation: fadeIn 0.4s ease-in-out;
+    }
+
+    h3 {
+      margin-bottom: 15px;
+      color: #333;
+      text-align: center;
+    }
+
+    input, button {
+      width: 100%;
+      margin: 10px 0;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    input:focus {
+      border-color: #4a90e2;
+      outline: none;
+      box-shadow: 0 0 5px rgba(74,144,226,0.5);
+    }
+
+    button {
+      background: #4a90e2;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #357abd;
+    }
+
+    #error {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .search-container {
+      margin-top: 20px;
+    }
+
+    .search-container input {
+      margin: 0;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      border-radius: 8px;
+      overflow: hidden;
+      min-width: 750px;
+    }
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #e0e0e0;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    th {
+      background: #4a90e2;
+      color: white;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+      background: #f9f9f9;
+    }
+
+    tr:hover {
+      background: #f1f7ff;
+    }
+
+    a {
+      color: #4a90e2;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .delete-btn {
+      background: #e74c3c;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      width: auto;
+      margin: 0;
+    }
+
+    .delete-btn:hover {
+      background: #c0392b;
+    }
+
+    #recordCount {
+      font-size: 13px;
+      color: #666;
+      margin-top: 10px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Login Box -->
+  <div id="loginBox">
+    <h3>Owner Access</h3>
+    <input type="password" id="password" placeholder="Enter Password">
+    <button onclick="checkPassword()">Login</button>
+    <p id="error" style="color:red; display:none;">Incorrect password</p>
+  </div>
+
+  <!-- Table Box -->
+  <div id="tableBox" style="display:none;">
+    <h3>Submitted Data</h3>
+
+    <!-- Search Field -->
+    <div class="search-container">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search by name..."
+        oninput="searchData()"
+      >
+    </div>
+
+    <p id="recordCount"></p>
+
+    <div class="table-wrapper">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>DOB</th>
+            <th>Phone</th>
+            <th>Document Type</th>
+            <th>Document</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let allRecords = [];
+
+    async function checkPassword() {
+      const entered = document.getElementById("password").value;
+
+      const res = await fetch("/verify-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: entered })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        document.getElementById("loginBox").style.display = "none";
+        document.getElementById("tableBox").style.display = "block";
+        fetchData();
+      } else {
+        document.getElementById("error").style.display = "block";
+      }
+    }
+
+    async function fetchData() {
+      const res = await fetch("/data");
+      allRecords = await res.json();
+      displayData(allRecords);
+    }
+
+    function displayData(records) {
+      const tbody = document.querySelector("#dataTable tbody");
+      const recordCount = document.getElementById("recordCount");
+
+      tbody.innerHTML = "";
+
+      records.forEach((row, index) => {
+        const tr = document.createElement("tr");
+
+        const values = [
+          index + 1,
+          row.name || "",
+          row.dob || "",
+          row.phone || "",
+          row.documentType || "",
+        ];
+
+        values.forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
+        // Document link
+        const documentTd = document.createElement("td");
+
+        if (row.document) {
+          const link = document.createElement("a");
+          link.href = row.document;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "View";
+          documentTd.appendChild(link);
+        }
+
+        tr.appendChild(documentTd);
+
+        // Delete button
+        const actionTd = document.createElement("td");
+        const deleteButton = document.createElement("button");
+
+        deleteButton.className = "delete-btn";
+        deleteButton.textContent = "Delete";
+        deleteButton.onclick = () => deleteData(row._id);
+
+        actionTd.appendChild(deleteButton);
+        tr.appendChild(actionTd);
+
+        tbody.appendChild(tr);
+      });
+
+      recordCount.textContent =
+        `Showing ${records.length} of ${allRecords.length} records`;
+    }
+
+    function searchData() {
+      const searchValue = document
+        .getElementById("searchInput")
+        .value.trim()
+        .toLowerCase();
+
+      const filteredRecords = allRecords.filter(row =>
+        (row.name || "").toLowerCase().includes(searchValue)
+      );
+
+      displayData(filteredRecords);
+    }
+
+    async function deleteData(id) {
+      if (confirm("Are you sure you want to delete this entry?")) {
+        const response = await fetch(`/delete/${id}`, {
+          method: "DELETE"
+        });
+
+        if (response.ok) {
+          await fetchData();
+        } else {
+          alert("Unable to delete this entry.");
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>

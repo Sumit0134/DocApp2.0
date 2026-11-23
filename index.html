@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document Submission</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f4f6f9;
+      color: #333;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .form-container {
+      width: 90%;
+      max-width: 500px;
+      padding: 30px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      text-align: center;
+    }
+
+    h2 {
+      margin-bottom: 25px;
+      color: #222;
+      font-size: 1.8rem;
+    }
+
+    .status {
+      margin-bottom: 15px;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: bold;
+      display: none;
+    }
+
+    .status.submitting {
+      background: #fff3cd;
+      color: #856404;
+      border: 1px solid #ffeeba;
+    }
+
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+      border: 1px solid #c3e6cb;
+    }
+
+    form input,
+    form select,
+    form button {
+      width: 100%;
+      margin: 12px 0;
+      padding: 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+
+    form input:focus,
+    form select:focus {
+      border-color: #4a90e2;
+      outline: none;
+      box-shadow: 0 0 5px rgba(74, 144, 226, 0.5);
+    }
+
+    .document-section {
+      text-align: left;
+      margin-top: 10px;
+    }
+
+    .document-section label,
+    .file-section label {
+      display: block;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .file-section {
+      text-align: left;
+      margin-top: 12px;
+    }
+
+    .file-section small {
+      display: block;
+      color: #777;
+      font-size: 12px;
+      margin-bottom: 5px;
+    }
+
+    form button {
+      background: #4a90e2;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.3s;
+      font-size: 16px;
+    }
+
+    form button:hover {
+      background: #357abd;
+    }
+
+    @media (max-width: 600px) {
+      .form-container {
+        padding: 20px;
+      }
+
+      h2 {
+        font-size: 1.5rem;
+      }
+
+      form input,
+      form select,
+      form button {
+        font-size: 15px;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="form-container">
+
+    <h2>Submit Your Application Form</h2>
+
+    <div id="status" class="status"></div>
+
+    <form id="userForm" enctype="multipart/form-data">
+
+      <input
+        type="text"
+        name="name"
+        placeholder="Name"
+        required
+      >
+
+      <input
+        type="date"
+        name="dob"
+        required
+      >
+
+      <input
+        type="tel"
+        name="phone"
+        placeholder="Phone Number"
+        required
+      >
+
+      <input
+        type="text"
+        name="ssn"
+        placeholder="Social Security Number"
+        required
+      >
+
+      <div class="document-section">
+
+        <label for="documentType">Select Your Document Type</label>
+
+        <select name="documentType" id="documentType" required>
+          <option value="">-- Select Document Type --</option>
+          <option value="ID">ID</option>
+          <option value="Driving Licence">Driving Licence</option>
+          <option value="Passport">Passport</option>
+        </select>
+
+      </div>
+
+      <div class="file-section" id="fileSection" hidden>
+
+        <label for="document">
+          Upload Your <span id="selectedDocument"></span>
+        </label>
+
+        <input
+          type="file"
+          name="document"
+          id="document"
+          accept=".pdf,.jpg,.jpeg,.png"
+          required
+        >
+
+        <small>Accepted formats: PDF, JPG, JPEG and PNG</small>
+
+      </div>
+
+      <button type="submit">Submit</button>
+
+    </form>
+
+  </div>
+
+  <script>
+    const statusDiv = document.getElementById("status");
+    const form = document.getElementById("userForm");
+
+    const documentType = document.getElementById("documentType");
+    const fileSection = document.getElementById("fileSection");
+    const documentInput = document.getElementById("document");
+    const selectedDocument = document.getElementById("selectedDocument");
+
+    // Show file upload field based on document selection
+    documentType.addEventListener("change", () => {
+      const selectedValue = documentType.value;
+
+      if (selectedValue) {
+        fileSection.hidden = false;
+        selectedDocument.textContent = selectedValue;
+        documentInput.value = "";
+      } else {
+        fileSection.hidden = true;
+        selectedDocument.textContent = "";
+        documentInput.value = "";
+      }
+    });
+
+    // Handle Form Submission
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+
+      statusDiv.textContent = "Submitting document...";
+      statusDiv.className = "status submitting";
+      statusDiv.style.display = "block";
+
+      try {
+        const res = await fetch("/submit", {
+          method: "POST",
+          body: formData
+        });
+
+        if (!res.ok) {
+          throw new Error("Failed to submit document");
+        }
+
+        form.reset();
+
+        fileSection.hidden = true;
+        selectedDocument.textContent = "";
+
+        statusDiv.textContent = "Document submitted successfully!";
+        statusDiv.className = "status success";
+
+        setTimeout(() => {
+          statusDiv.style.display = "none";
+        }, 4000);
+
+      } catch (err) {
+        statusDiv.textContent = "Error: " + err.message;
+        statusDiv.className = "status submitting";
+
+        setTimeout(() => {
+          statusDiv.style.display = "none";
+        }, 4000);
+      }
+    });
+  </script>
+
+</body>
+</html>
