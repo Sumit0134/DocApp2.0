@@ -159,8 +159,7 @@ app.post("/submit", upload.single("document"), async (req, res) => {
 app.get("/data", async (req, res) => {
   try {
     const users = await User.find()
-      .select("-ssn")
-      .sort({ createdAt: -1 });
+  .sort({ createdAt: -1 });
 
     res.json(users);
 
