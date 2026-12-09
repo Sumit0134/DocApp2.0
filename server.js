@@ -9,6 +9,7 @@ require("dotenv").config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+app.set("trust proxy", 1);
 
 // ===== MongoDB Connection =====
 mongoose.connect(process.env.MONGODB_URI, {

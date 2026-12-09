@@ -215,10 +215,33 @@
     }
 
     async function fetchData() {
-      const res = await fetch("/data");
-      allRecords = await res.json();
-      displayData(allRecords);
+  try {
+    const res = await fetch("/data");
+
+    if (res.status === 401) {
+      alert("Your session has expired. Please log in again.");
+      location.reload();
+      return;
     }
+
+    if (!res.ok) {
+      throw new Error("Unable to retrieve records.");
+    }
+
+    const records = await res.json();
+
+    if (!Array.isArray(records)) {
+      throw new Error("Invalid data received from server.");
+    }
+
+    allRecords = records;
+    displayData(allRecords);
+
+  } catch (err) {
+    console.error("Fetch data error:", err);
+    alert(err.message);
+  }
+}
 
     function displayData(records) {
       const tbody = document.querySelector("#dataTable tbody");
