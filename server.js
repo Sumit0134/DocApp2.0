@@ -2,6 +2,7 @@
 const express = require("express");
 const multer = require("multer");
 const mongoose = require("mongoose");
+const session = require("express-session");
 const path = require("path");
 const cloudinary = require("cloudinary").v2;
 require("dotenv").config();
@@ -83,6 +84,17 @@ const User = mongoose.model("User", userSchema);
 // ===== Middleware =====
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 60 * 60 * 1000
+  }
+}));
 
 app.use(express.static(__dirname));
 
@@ -157,14 +169,25 @@ app.post("/submit", upload.single("document"), async (req, res) => {
 
 // ===== Retrieve Data =====
 app.get("/data", async (req, res) => {
+
+  // Check owner authentication
+  if (!req.session.isOwner) {
+    return res.status(401).json({
+      success: false,
+      message: "Unauthorized access."
+    });
+  }
+
   try {
     const users = await User.find()
-      .select("-ssn")
+      .select("+ssn")
       .sort({ createdAt: -1 });
 
     res.json(users);
 
   } catch (err) {
+    console.error("Data retrieval error:", err);
+
     res.status(500).json({
       message: "Unable to retrieve data."
     });
@@ -175,11 +198,31 @@ app.get("/data", async (req, res) => {
 app.post("/verify-password", (req, res) => {
   const { password } = req.body;
 
-  if (password === process.env.OWNER_PASSWORD) {
-    return res.json({ success: true });
+  if (password !== process.env.OWNER_PASSWORD) {
+    return res.json({ success: false });
   }
 
-  res.json({ success: false });
+  req.session.regenerate((err) => {
+    if (err) {
+      return res.status(500).json({
+        success: false,
+        message: "Unable to create session."
+      });
+    }
+
+    req.session.isOwner = true;
+
+    req.session.save((err) => {
+      if (err) {
+        return res.status(500).json({
+          success: false,
+          message: "Unable to save session."
+        });
+      }
+
+      res.json({ success: true });
+    });
+  });
 });
 
 // ===== Delete Route =====
